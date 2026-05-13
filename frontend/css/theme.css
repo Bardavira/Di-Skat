@@ -1,0 +1,24 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+
+:root {
+  --color-bg: #ECF0F1;
+  --color-primary: #2C3E50;
+  --color-success: #18BC9C;
+  --color-alert: #E67E22;
+  --color-muted: #7F8C8D;
+  --color-card-bg: #FFFFFF;
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.05);
+  --radius-card: 12px;
+  --radius-button: 8px;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-primary);
+  font-family: 'Inter', sans-serif;
+  font-weight: 400;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+}

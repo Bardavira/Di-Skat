@@ -1,6 +1,6 @@
-from models.hand import Hand
-from models.card import Card
-from utils.decoder import decode_hand
+from app.domain.hand import Hand
+from app.domain.card import Card
+from app.utils.decoder import decode_hand
 
 RANKS = ["7", "8", "9", "T", "J", "Q", "K", "A"]
 SUITS = ["c", "s", "h", "d"]

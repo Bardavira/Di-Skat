@@ -1,0 +1,62 @@
+# THIS SKAT
+
+Skat card game analytics platform. Academic project — UNIVESP Projeto Integrador.
+
+## Prerequisites
+
+- Docker & Docker Compose
+- Python 3.11+
+
+---
+
+## 1. Start PostgreSQL
+
+```bash
+docker-compose up -d postgres
+```
+
+Postgres will be available on `localhost:5432` (user: `postgres`, pass: `postgres`, db: `thisskat`).
+
+---
+
+## 2. Run migrations
+
+```bash
+cd backend
+cp .env.example .env   # first time only
+alembic upgrade head
+```
+
+---
+
+## 3. Start the backend
+
+```bash
+cd backend
+pip install -e ".[dev]"
+uvicorn app.main:app --reload
+```
+
+API available at `http://localhost:8000`.  
+Health check: `curl http://localhost:8000/api/v1/health`
+
+---
+
+## 4. Serve the frontend
+
+```bash
+cd frontend
+python -m http.server 5500
+```
+
+Open `http://localhost:5500/index.html` in your browser.
+
+---
+
+## Full stack via Docker
+
+```bash
+docker-compose up -d
+```
+
+Then serve the frontend separately as above (step 4).

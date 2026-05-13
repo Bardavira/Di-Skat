@@ -1,5 +1,5 @@
-from models.card import Card
-from models.hand import Hand
+from app.domain.card import Card
+from app.domain.hand import Hand
 
 RANKS = ["7", "8", "9", "T", "J", "Q", "K", "A"]
 SUITS = ["c", "s", "h", "d"]

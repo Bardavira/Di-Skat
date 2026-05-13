@@ -1,4 +1,4 @@
-from models.card import Card, from_string
+from app.domain.card import Card, from_string
 
 
 class Hand:
