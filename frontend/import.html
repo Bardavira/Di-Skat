@@ -8,10 +8,59 @@
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/components.css">
 </head>
-<body>
+<body class="page-layout">
+
+  <nav class="site-nav d-flex align-items-center justify-content-between">
+    <a href="dashboard.html" class="site-nav-brand">THIS SKAT</a>
+    <div class="d-flex align-items-center gap-3">
+      <span class="site-nav-user" id="nav-email"></span>
+      <a href="#" class="link" id="sign-out">Sign Out</a>
+    </div>
+  </nav>
+
   <main class="container py-5">
-    <h1>Import Game Data</h1>
+    <div class="row justify-content-center">
+      <div class="col-12 col-md-8 col-lg-6">
+        <div class="card text-center">
+
+          <div class="logo-grid">
+            <span>♣</span><span>♠</span>
+            <span>♥</span><span>♦</span>
+          </div>
+          <h2 class="mb-1">IMPORT GAME DATA</h2>
+          <p class="subtitle">Add your Skat matches for deep analysis.</p>
+
+          <div class="upload-area" id="drop-zone">
+            <input type="file" id="file" accept=".json" multiple hidden>
+            <p class="upload-text">Drag &amp; Drop Skat files here,<br>or click to browse.</p>
+            <span class="upload-hint">Supports .json (Skat Online export format)</span>
+          </div>
+
+          <div id="preview-container" class="mt-4 d-none">
+            <table class="table table-sm text-start" id="preview">
+              <thead>
+                <tr>
+                  <th>Game ID</th><th>Declarer</th><th>Game Type</th><th>Won</th>
+                </tr>
+              </thead>
+              <tbody id="preview-body"></tbody>
+            </table>
+          </div>
+
+          <button class="btn-secondary w-100 mt-3" id="browse-btn" type="button">
+            Manual File Upload
+          </button>
+          <button class="btn-primary mt-2" id="submit-btn" type="button" disabled>
+            Analyze Imported Data
+          </button>
+
+          <div id="status-area" class="mt-3"></div>
+
+        </div>
+      </div>
+    </div>
   </main>
+
   <script type="module" src="js/import.js"></script>
 </body>
 </html>

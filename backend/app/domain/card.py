@@ -17,3 +17,7 @@ class Card:
 
     def __repr__(self):
         return f"{self.rank}{self.suit}"
+
+
+def from_string(s: str) -> "Card":
+    return Card(rank=s[0], suit=s[1])

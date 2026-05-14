@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.db import Base, get_db
 from app.main import app
 from app.models_db import user as _  # register User with Base.metadata
+from app.models_db import game as _game  # register Game with Base.metadata
 
 TEST_DB_URL = "postgresql+asyncpg://postgres:postgres@localhost:5432/thisskat_test"
 
@@ -73,9 +74,30 @@ async def test_user():
 
     yield u  # detached object — attributes already in memory
 
+    from app.models_db.game import Game
     async with session_factory() as session:
+        # delete games first to satisfy the FK constraint
+        await session.execute(sa.delete(Game).where(Game.user_id == u.id))
+        # clean up the "other" user created in isolation tests
+        other = await session.scalar(
+            sa.select(User).where(User.email == "other@thisskat.com")
+        )
+        if other:
+            await session.execute(sa.delete(Game).where(Game.user_id == other.id))
+            await session.execute(
+                sa.delete(User).where(User.email == "other@thisskat.com")
+            )
         await session.execute(
             sa.delete(User).where(User.email == "test@thisskat.com")
         )
         await session.commit()
     await engine.dispose()
+
+
+@pytest.fixture
+async def auth_token(client: AsyncClient, test_user) -> str:
+    resp = await client.post(
+        "/api/v1/auth/login",
+        json={"email": test_user.email, "password": "testpass"},
+    )
+    return resp.json()["access_token"]

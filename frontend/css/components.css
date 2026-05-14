@@ -116,3 +116,111 @@
   text-decoration: underline;
   color: var(--color-primary);
 }
+
+/* Navbar */
+.site-nav {
+  background: var(--color-card-bg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
+  padding: 12px 24px;
+}
+.site-nav-brand {
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--color-primary);
+  text-decoration: none;
+  font-size: 1rem;
+}
+.site-nav-user {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+/* Override body flex for pages with navbar */
+body.page-layout {
+  display: block;
+}
+
+/* Upload drop zone */
+.drop-zone {
+  display: block;
+  border: 2px dashed rgba(24, 188, 156, 0.4);
+  border-radius: var(--radius-card);
+  padding: 40px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.drop-zone:hover,
+.drop-zone.drag-over {
+  border-color: var(--color-success);
+  background: rgba(24, 188, 156, 0.04);
+}
+.drop-zone-title {
+  font-weight: 500;
+  color: var(--color-primary);
+  margin-bottom: 4px;
+}
+.drop-zone-hint {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+/* Status messages */
+.status-success { color: var(--color-success); font-size: 0.875rem; }
+.status-error   { color: var(--color-alert);   font-size: 0.875rem; }
+
+/* Subtitle */
+.subtitle {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  margin-bottom: 20px;
+}
+
+/* Forgot password row */
+.forgot {
+  font-size: 0.8125rem;
+  margin-bottom: 12px;
+}
+
+/* Footer text below HR */
+.footer-text {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+  margin-bottom: 0;
+}
+
+/* Already-signed-in info message */
+.info-msg {
+  color: var(--color-success);
+  font-size: 0.875rem;
+  display: none;
+  margin-top: 8px;
+  text-align: left;
+}
+
+/* Upload area (import page) */
+.upload-area {
+  background: rgba(24, 188, 156, 0.06);
+  border: 2px dashed rgba(24, 188, 156, 0.4);
+  border-radius: var(--radius-card);
+  padding: 50px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.upload-area:hover,
+.upload-area.drag-over {
+  border-color: var(--color-success);
+  background: rgba(24, 188, 156, 0.12);
+}
+.upload-text {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--color-primary);
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+.upload-hint {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
