@@ -1,1 +1,118 @@
-/* Component styles — filled in subsequent prompts */
+/* Card */
+.card {
+  background: var(--color-card-bg);
+  border: none;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 40px;
+}
+
+/* Logo placeholder */
+.logo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 56px;
+  margin: 0 auto 12px;
+  font-size: 22px;
+  color: var(--color-primary);
+  line-height: 1.4;
+  text-align: center;
+}
+.wordmark {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--color-primary);
+  margin-bottom: 4px;
+}
+.tagline {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  margin-bottom: 28px;
+}
+
+/* Forms */
+.form-group {
+  margin-bottom: 16px;
+}
+.form-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-primary);
+  display: block;
+  margin-bottom: 6px;
+}
+.form-input {
+  border: 1px solid #dde3e9;
+  border-radius: var(--radius-button);
+  padding: 10px 14px;
+  width: 100%;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.95rem;
+  color: var(--color-primary);
+  background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.form-input:focus {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(44, 62, 80, 0.1);
+}
+.form-input::placeholder {
+  color: var(--color-muted);
+  opacity: 0.7;
+}
+
+/* Buttons */
+.btn-primary {
+  background-color: var(--color-success);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-button);
+  font-family: 'Inter', sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  width: 100%;
+  padding: 12px;
+  margin-top: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.btn-primary:hover {
+  background-color: color-mix(in srgb, var(--color-success) 92%, black);
+}
+.btn-secondary {
+  background-color: transparent;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-button);
+  font-family: 'Inter', sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.btn-secondary:hover {
+  background-color: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+
+/* Error / alert */
+#error {
+  color: var(--color-alert);
+  font-size: 0.875rem;
+  display: none;
+  margin-top: 8px;
+  text-align: left;
+}
+
+/* Links */
+.link {
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+.link:hover {
+  text-decoration: underline;
+  color: var(--color-primary);
+}
