@@ -37,8 +37,8 @@ pip install -e ".[dev]"
 uvicorn app.main:app --reload
 ```
 
-API available at `http://localhost:8000`.  
-Health check: `curl http://localhost:8000/api/v1/health`
+API available at `http://localhost:8001`.  
+Health check: `curl http://localhost:8001/api/v1/health`
 
 ---
 
@@ -50,6 +50,20 @@ python -m http.server 5500
 ```
 
 Open `http://localhost:5500/index.html` in your browser.
+
+---
+
+## 5. Run the Streamlit dashboard (alternative to browser dashboard)
+
+```bash
+# Install once
+pip install streamlit plotly psycopg2-binary
+
+# Run from project root
+streamlit run streamlit_app.py --server.port 8502
+```
+
+Open `http://localhost:8502` — log in with the same credentials as the web app.
 
 ---
 

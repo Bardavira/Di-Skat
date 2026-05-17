@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>THIS SKAT — Debug</title>
+  <link rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body class="page-layout">
+<main class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+      <div class="card">
+        <h2 class="mb-4">DIAGNOSTIC</h2>
+
+        <h5>Session</h5>
+        <pre id="session-info" class="bg-light p-3 rounded small"></pre>
+
+        <h5 class="mt-4">Token Payload (decoded)</h5>
+        <pre id="token-payload" class="bg-light p-3 rounded small"></pre>
+
+        <h5 class="mt-4">API Test — GET /api/v1/analytics/dashboard?filter=all</h5>
+        <button id="test-btn" class="btn-primary mb-3" style="width:auto;padding:10px 24px">
+          Run Test
+        </button>
+        <pre id="api-result" class="bg-light p-3 rounded small">Press button to test.</pre>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const BASE_URL = 'http://localhost:8001/api/v1';
+
+  // Show raw session state
+  const token = sessionStorage.getItem('thisSkatToken');
+  const user  = sessionStorage.getItem('thisSkatUser');
+  document.getElementById('session-info').textContent =
+    JSON.stringify({ thisSkatToken: token ? token.slice(0, 40) + '...' : null,
+                     thisSkatUser: user }, null, 2);
+
+  // Decode JWT payload (no library — just base64)
+  function decodeJwt(t) {
+    try {
+      const payload = t.split('.')[1];
+      return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+    } catch (e) { return { error: e.message }; }
+  }
+  if (token) {
+    const p = decodeJwt(token);
+    const exp = p.exp ? new Date(p.exp * 1000).toISOString() : 'n/a';
+    const now = new Date().toISOString();
+    const expired = p.exp ? (Date.now() / 1000 > p.exp) : false;
+    document.getElementById('token-payload').textContent =
+      JSON.stringify({ ...p, exp_human: exp, now_human: now, EXPIRED: expired }, null, 2);
+  } else {
+    document.getElementById('token-payload').textContent = 'No token in sessionStorage.';
+  }
+
+  // Raw fetch — same logic as api.js get()
+  document.getElementById('test-btn').addEventListener('click', async () => {
+    const out = document.getElementById('api-result');
+    out.textContent = 'Fetching…';
+    const url = BASE_URL + '/analytics/dashboard?filter=all';
+    try {
+      const headers = {};
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(url, { headers });
+      const body = await res.text();
+      let prettyBody;
+      try { prettyBody = JSON.stringify(JSON.parse(body), null, 2); }
+      catch (_) { prettyBody = body; }
+      out.textContent =
+        'URL:    ' + url + '\nStatus: ' + res.status + ' ' + res.statusText + '\n\nBody:\n' + prettyBody;
+    } catch (err) {
+      out.textContent = 'FETCH ERROR: ' + err.message + '\n\nURL attempted: ' + url;
+    }
+  });
+</script>
+</body>
+</html>

@@ -80,13 +80,19 @@ async function loadDashboard(filter) {
   }, plotConfig);
 }
 
+function showError(msg) {
+  document.getElementById('error-msg').textContent = msg;
+  document.getElementById('error-state').classList.remove('d-none');
+}
+
 document.getElementById('filter-bar').addEventListener('click', e => {
   const btn = e.target.closest('.filter-btn');
   if (!btn) return;
   document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   activeFilter = btn.dataset.filter;
-  loadDashboard(activeFilter);
+  document.getElementById('error-state').classList.add('d-none');
+  loadDashboard(activeFilter).catch(err => showError(err.message));
 });
 
-loadDashboard(activeFilter);
+loadDashboard(activeFilter).catch(err => showError(err.message));
