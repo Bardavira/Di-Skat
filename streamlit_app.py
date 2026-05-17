@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import psycopg2
 import streamlit as st
+import streamlit.components.v1 as components
 import plotly.graph_objects as go
 
 # --- reuse backend pure functions ---
@@ -16,55 +17,194 @@ from app.analytics.metrics import (
 from app.domain.game import Game as DomainGame
 
 # --- constants ---
-DB_URL  = "postgresql://postgres:postgres@localhost:5432/thisskat"
-SUCCESS = "#18BC9C"
-ALERT   = "#E67E22"
-PRIMARY = "#2C3E50"
-MUTED   = "#7F8C8D"
+DB_URL = "postgresql://postgres:postgres@localhost:5432/thisskat"
 
-TYPE_LABELS = {"c": "Clubs", "s": "Spades", "h": "Hearts",
-               "d": "Diamonds", "g": "Grand", "n": "Null"}
+COLORS_LIGHT = {
+    "bg":      "#ECF0F1",
+    "primary": "#2C3E50",
+    "success": "#18BC9C",
+    "alert":   "#E67E22",
+    "muted":   "#7F8C8D",
+    "card":    "#FFFFFF",
+    "border":  "#dde3e9",
+    "grid":    "#ECF0F1",
+}
+
+COLORS_DARK = {
+    "bg":      "#0F172A",
+    "primary": "#ECF0F1",
+    "success": "#2DD4BF",
+    "alert":   "#FB923C",
+    "muted":   "#94A3B8",
+    "card":    "#1E293B",
+    "border":  "#334155",
+    "grid":    "#334155",
+}
+
+
+def get_colors() -> dict:
+    if st.session_state.get("theme") == "dark":
+        return COLORS_DARK
+    return COLORS_LIGHT
+
+
+SUIT_SYMBOLS = {"c": "♣", "s": "♠", "h": "♥", "d": "♦"}
+
+BLUNDER_LABELS = {
+    "missed_void":    "Missed Void",
+    "incorrect_lead": "Incorrect Lead",
+    "caught_with_10": "Caught with 10",
+}
+
 FILTER_OPTIONS = ["All", "Last 30 Days", "Grand", "Suit Games"]
 FILTER_MAP     = {"All": "all", "Last 30 Days": "last_30_days",
                   "Grand": "grand", "Suit Games": "suit_games"}
 
-# --- page config (must be first Streamlit call) ---
-st.set_page_config(page_title="THIS SKAT — Dashboard", layout="wide")
 
-# --- custom CSS to match Alpine Minimalist design ---
-st.markdown("""
+def logo_html(colors: dict) -> str:
+    return (
+        f'<div style="display:grid;grid-template-columns:1fr 1fr;width:44px;'
+        f'font-size:18px;color:{colors["primary"]};line-height:1.4;'
+        f'text-align:center;font-weight:700;">'
+        f'<span>♣</span><span>♠</span><span>♥</span><span>♦</span></div>'
+    )
+
+
+def build_css(colors: dict) -> str:
+    return f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
 
-html, body, [class*="css"] { font-family: 'Inter', sans-serif !important; }
+/* ── Streamlit chrome ──────────────────────────────── */
+#MainMenu, footer, header {{ visibility: hidden; }}
 
-#MainMenu, footer, header { visibility: hidden; }
+/* ── App background ────────────────────────────────── */
+body, [data-testid="stAppViewContainer"] {{
+    background: {colors["bg"]} !important;
+    color: {colors["primary"]} !important;
+}}
 
-/* Metric tiles — white card with shadow */
-[data-testid="stMetric"] {
-    background: #FFFFFF;
+/* ── App font ──────────────────────────────────────── */
+[data-testid="stAppViewContainer"] {{ font-family: 'Inter', sans-serif; }}
+
+/* ── Main card — native Streamlit block container ──── */
+[data-testid="stMainBlockContainer"] {{
+    background: {colors["card"]};
     border-radius: 12px;
-    padding: 20px 24px;
     box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-    text-align: center;
-}
-[data-testid="stMetricLabel"] > div {
-    font-size: 0.8rem !important;
-    color: #7F8C8D !important;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    font-weight: 500;
-}
-[data-testid="stMetricValue"] > div {
-    font-size: 1.75rem !important;
-    font-weight: 700 !important;
-    color: #2C3E50 !important;
-}
+    padding: 40px !important;
+    max-width: 1100px;
+    margin: 0 auto;
+}}
 
-/* Sidebar brand */
-[data-testid="stSidebar"] { border-right: 1px solid rgba(44,62,80,0.08); }
+/* ── Section headings ──────────────────────────────── */
+.thisskat-section-heading {{
+    color: {colors["primary"]};
+    font-weight: 700;
+    font-size: 18px;
+    margin-top: 24px;
+    margin-bottom: 16px;
+}}
+
+/* ── Title + subtitle ──────────────────────────────── */
+.thisskat-title {{
+    color: {colors["primary"]};
+    font-weight: 700;
+    font-size: 28px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 24px;
+    margin-bottom: 4px;
+}}
+.thisskat-subtitle {{
+    color: {colors["muted"]};
+    font-size: 14px;
+    margin-bottom: 0;
+}}
+
+/* ── Sidebar ───────────────────────────────────────── */
+[data-testid="stSidebar"] {{
+    background: {colors["card"]} !important;
+    border-right: 1px solid {colors["border"]};
+}}
+
+/* ── Widget labels ─────────────────────────────────── */
+[data-testid="stWidgetLabel"] p {{
+    color: {colors["muted"]} !important;
+}}
+
+/* ── Pill filter — center the widget ──────────────── */
+[data-testid="stRadio"] {{
+    display: flex;
+    justify-content: center;
+}}
+[data-testid="stRadio"] > div {{
+    display: flex;
+    justify-content: center;
+}}
+
+/* ── Pill filter — hide raw input ──────────────────── */
+[data-testid="stRadio"] input[type="radio"] {{
+    position: absolute; opacity: 0; width: 0; height: 0;
+}}
+
+/* ── Pill filter — hide Streamlit's custom circle ──── */
+[data-testid="stRadio"] [role="radiogroup"] label > div:first-of-type {{
+    display: none;
+}}
+
+/* ── Pill filter — pill bar container ─────────────── */
+[data-testid="stRadio"] [role="radiogroup"] {{
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid {colors["border"]};
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+    overflow: hidden;
+    background: {colors["card"]};
+}}
+
+/* ── Pill filter — decorative dark indicator on left ─ */
+[data-testid="stRadio"] [role="radiogroup"]::before {{
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 28px;
+    background: {colors["primary"]};
+    border-radius: 999px;
+    margin-right: 4px;
+    flex-shrink: 0;
+}}
+
+/* ── Pill filter — each option label ──────────────── */
+[data-testid="stRadio"] [role="radiogroup"] label {{
+    padding: 8px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    color: {colors["primary"]};
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background 0.15s, color 0.15s;
+    user-select: none;
+}}
+
+/* ── Pill filter — active option ───────────────────── */
+[data-testid="stRadio"] [role="radiogroup"] label:has(input:checked) {{
+    background: {colors["primary"]};
+    color: {colors["card"]};
+}}
 </style>
-""", unsafe_allow_html=True)
+"""
+
+
+# --- page config (must be first Streamlit call) ---
+st.set_page_config(page_title="THIS SKAT — Dashboard", layout="wide")
+
+# Read theme from query param on first visit (set by dashboard.html bridge)
+if "theme" not in st.session_state:
+    qp_theme = st.query_params.get("theme", "light")
+    st.session_state.theme = qp_theme if qp_theme in ("light", "dark") else "light"
 
 
 # --- DB helpers ---
@@ -78,7 +218,7 @@ def get_conn():
 def get_user_by_id(user_id: str):
     with get_conn().cursor() as cur:
         cur.execute("SELECT id, email FROM users WHERE id = %s", (user_id,))
-        return cur.fetchone()  # (id, email) or None
+        return cur.fetchone()
 
 
 def load_games(user_id: str, filter_: str):
@@ -117,15 +257,116 @@ def decode_jwt_payload(token: str) -> dict:
         return {}
 
 
-# --- Plotly layout helper ---
-def plot_layout(title: str) -> dict:
+# --- chart helpers ---
+def _base_layout(colors: dict, **kwargs) -> dict:
     return dict(
-        title=dict(text=title, font=dict(family="Inter", size=13, color=PRIMARY)),
-        margin=dict(t=40, b=40, l=50, r=16),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Inter", color=PRIMARY),
+        font=dict(family="Inter", color=colors["primary"]),
+        **kwargs,
     )
+
+
+def build_trend_chart(trend_data: list, colors: dict) -> go.Figure:
+    fig = go.Figure(go.Scatter(
+        x=[p["date"] for p in trend_data],
+        y=[p["win_rate"] for p in trend_data],
+        mode="lines+markers",
+        line=dict(color=colors["success"], width=3),
+        marker=dict(color=colors["success"], size=6),
+        hovertemplate="%{x}: %{y:.1%}<extra></extra>",
+    ))
+    fig.update_layout(
+        **_base_layout(colors, height=240, margin=dict(l=40, r=20, t=10, b=40)),
+        yaxis=dict(
+            tickformat=".0%",
+            range=[0, 1],
+            tickvals=[0, 0.25, 0.5, 0.75, 1],
+            gridcolor=colors["grid"],
+            tickfont=dict(color=colors["primary"]),
+        ),
+        xaxis=dict(
+            type="date",
+            tickformat="%b %d %Y",
+            tickfont=dict(color=colors["primary"]),
+        ),
+    )
+    return fig
+
+
+def build_gauge(value: float, colors: dict) -> go.Figure:
+    bar_color = colors["success"] if value >= 61 else colors["alert"]
+    fig = go.Figure(go.Indicator(
+        mode="gauge+number",
+        value=value,
+        gauge=dict(
+            axis=dict(
+                range=[0, 120],
+                tickvals=[0, 20, 40, 80, 100, 120],
+                tickcolor=colors["muted"],
+                tickfont=dict(color=colors["muted"]),
+            ),
+            bar=dict(color=bar_color),
+            threshold=dict(
+                line=dict(color="#000000", width=3),
+                thickness=0.75,
+                value=61,
+            ),
+            bgcolor="rgba(0,0,0,0)",
+        ),
+        number=dict(
+            valueformat=".1f",
+            font=dict(color=colors["primary"], size=48),
+        ),
+    ))
+    fig.update_layout(
+        **_base_layout(colors, height=240, margin=dict(l=40, r=20, t=10, b=40)),
+    )
+    return fig
+
+
+def build_blunders_chart(counts: dict, colors: dict) -> go.Figure:
+    labels = [BLUNDER_LABELS.get(k, k) for k in counts]
+    values = list(counts.values())
+    max_val = max(values) if values and max(values) > 0 else 10
+    fig = go.Figure(go.Bar(
+        y=labels,
+        x=values,
+        orientation="h",
+        marker_color=colors["alert"],
+        text=values,
+        textposition="outside",
+        textfont=dict(color=colors["primary"], size=12),
+        hovertemplate="%{y}: %{x}<extra></extra>",
+    ))
+    fig.update_layout(
+        **_base_layout(colors, height=220, margin=dict(l=120, r=40, t=10, b=20)),
+        xaxis=dict(visible=False, range=[0, max_val * 1.4]),
+        yaxis=dict(tickfont=dict(color=colors["primary"])),
+    )
+    return fig
+
+
+def build_suit_matrix(by_trump: dict, colors: dict) -> go.Figure:
+    suit_data = {k: v for k, v in by_trump.items() if k in SUIT_SYMBOLS}
+    labels = [SUIT_SYMBOLS[k] for k in suit_data]
+    values = list(suit_data.values())
+    fig = go.Figure(go.Bar(
+        x=labels,
+        y=values,
+        marker_color=colors["success"],
+        hovertemplate="%{x}: %{y:.1%}<extra></extra>",
+    ))
+    fig.update_layout(
+        **_base_layout(colors, height=220, margin=dict(l=40, r=20, t=10, b=40)),
+        xaxis=dict(tickfont=dict(size=18, color=colors["primary"])),
+        yaxis=dict(
+            tickformat=".0%",
+            range=[0, 1],
+            tickfont=dict(color=colors["primary"]),
+        ),
+    )
+    return fig
 
 
 # ── Auth ─────────────────────────────────────────────────────────────────────
@@ -134,7 +375,6 @@ if "user_id" not in st.session_state:
     st.session_state.user_id = None
     st.session_state.email   = None
 
-# Try to authenticate from URL token (only on first load)
 if st.session_state.user_id is None:
     token = st.query_params.get("token")
     if token:
@@ -146,8 +386,9 @@ if st.session_state.user_id is None:
                 st.session_state.user_id = str(row[0])
                 st.session_state.email   = row[1]
 
-# Not authenticated → show error and link back to login
 if st.session_state.user_id is None:
+    colors = get_colors()
+    st.markdown(build_css(colors), unsafe_allow_html=True)
     st.title("THIS SKAT")
     st.error("Session not found or expired.")
     st.markdown(
@@ -156,95 +397,129 @@ if st.session_state.user_id is None:
     )
     st.stop()
 
-# ── Sidebar ───────────────────────────────────────────────────────────────────
+# ── Sidebar — email + sign out + theme toggle ─────────────────────────────────
 
-st.sidebar.title("THIS SKAT")
 st.sidebar.caption(f"Signed in as **{st.session_state.email}**")
-st.sidebar.markdown("---")
-
-filter_label  = st.sidebar.radio("Filter", FILTER_OPTIONS)
-active_filter = FILTER_MAP[filter_label]
-
-st.sidebar.markdown("---")
-st.sidebar.markdown("[← Import More Data](http://localhost:5500/import.html)")
-
 if st.sidebar.button("Sign Out", use_container_width=True):
     st.session_state.user_id = None
     st.session_state.email   = None
+    components.html(
+        '<script>window.top.location.href="http://localhost:5500/logout.html";</script>',
+        height=0,
+    )
+    st.stop()
+
+st.sidebar.markdown("---")
+# NOTE: Streamlit cannot write back to browser localStorage. Toggling here
+# won't update the theme on the HTML pages when the user navigates away.
+is_dark = st.session_state.get("theme") == "dark"
+if st.sidebar.toggle("Night theme", value=is_dark):
+    st.session_state.theme = "dark"
+else:
+    st.session_state.theme = "light"
+
+# Resolve colors after auth + theme toggle so the whole page uses one palette
+colors = get_colors()
+st.markdown(build_css(colors), unsafe_allow_html=True)
+
+# ── Back to App link ──────────────────────────────────────────────────────────
+
+st.markdown(
+    f'<a href="http://localhost:5500/import.html" target="_top" '
+    f'style="font-size:14px;color:{colors["primary"]};font-weight:500;text-decoration:none;">← Back to App</a>',
+    unsafe_allow_html=True,
+)
+
+# ── Top row: logo | centered pill filter ─────────────────────────────────────
+
+col_logo, col_filter, _ = st.columns([1, 2, 1])
+with col_logo:
+    st.markdown(logo_html(colors), unsafe_allow_html=True)
+with col_filter:
+    filter_label = st.radio("", FILTER_OPTIONS, horizontal=True, label_visibility="collapsed")
+
+active_filter = FILTER_MAP[filter_label]
+games, dates  = load_games(st.session_state.user_id, active_filter)
+total         = len(games)
+
+# ── Title block ───────────────────────────────────────────────────────────────
+
+st.markdown('<h1 class="thisskat-title">HISTORICAL DASHBOARD</h1>', unsafe_allow_html=True)
+st.markdown(
+    '<p class="thisskat-subtitle">Analyze your past performance and identify trends.</p>',
+    unsafe_allow_html=True,
+)
+
+# ── Empty state ───────────────────────────────────────────────────────────────
+
+if total == 0:
     st.markdown(
-        '<meta http-equiv="refresh" content="0;url=http://localhost:5500/index.html">',
+        f'<p style="text-align:center;color:{colors["muted"]};margin-top:48px;">'
+        f'No games yet — <a href="http://localhost:5500/import.html" target="_top">'
+        f'import some to get started</a>.</p>',
         unsafe_allow_html=True,
     )
     st.stop()
 
-# ── Dashboard ─────────────────────────────────────────────────────────────────
+# ── Compute all metrics once ──────────────────────────────────────────────────
 
-games, dates = load_games(st.session_state.user_id, active_filter)
-total = len(games)
+wr       = overall_win_rate(games)
+ap       = avg_points(games)
+trend    = win_rate_trend(games, dates)
+blunders = blunder_counts(games)
+by_trump = win_rate_by_trump(games)
 
-st.title("GAME ANALYTICS")
+# ── Section 1: Trend Summary ──────────────────────────────────────────────────
 
-if total == 0:
-    st.info(
-        "No games for this filter. "
-        "[Import data via the web app.](http://localhost:5500/import.html)"
-    )
-    st.stop()
+st.markdown('<p class="thisskat-section-heading">Trend Summary</p>', unsafe_allow_html=True)
 
-# Stats row
-wr = overall_win_rate(games)
-ap = avg_points(games)
-c1, c2, c3 = st.columns(3)
-c1.metric("Total Games", total)
-c2.metric("Win Rate",    f"{wr * 100:.1f}%")
-c3.metric("Avg Points",  f"{ap:.1f}" if ap > 0 else "—")
-
-st.divider()
-
-# Trend chart
-trend = win_rate_trend(games, dates)
-fig_trend = go.Figure(go.Scatter(
-    x=[p["date"] for p in trend],
-    y=[p["win_rate"] for p in trend],
-    mode="lines+markers",
-    line=dict(color=SUCCESS, width=2),
-    marker=dict(color=SUCCESS, size=5),
-    hovertemplate="%{x}: %{y:.1%}<extra></extra>",
-))
-fig_trend.update_layout(
-    **plot_layout("Win Rate Over Time"),
-    yaxis=dict(tickformat=".0%", range=[0, 1]),
-)
-st.plotly_chart(fig_trend, use_container_width=True)
-
-# Bottom row: suit + blunders
-col_l, col_r = st.columns(2)
+col_l, col_r = st.columns(2, gap="medium")
 
 with col_l:
-    by_trump = win_rate_by_trump(games)
-    fig_suit = go.Figure(go.Bar(
-        x=[TYPE_LABELS.get(k, k) for k in by_trump],
-        y=list(by_trump.values()),
-        marker_color=SUCCESS,
-        hovertemplate="%{x}: %{y:.1%}<extra></extra>",
-    ))
-    fig_suit.update_layout(
-        **plot_layout("Win Rate by Trump"),
-        yaxis=dict(tickformat=".0%", range=[0, 1]),
+    st.markdown(
+        f'<span style="font-size:12px;color:{colors["muted"]};">Win Rate % (Overall)</span>'
+        f'<span style="font-size:12px;color:{colors["muted"]};float:right;">{filter_label}</span>',
+        unsafe_allow_html=True,
     )
-    st.plotly_chart(fig_suit, use_container_width=True)
+    st.plotly_chart(build_trend_chart(trend, colors), use_container_width=True,
+                    config={"displayModeBar": False})
 
 with col_r:
-    blunders = blunder_counts(games)
-    fig_blunders = go.Figure(go.Bar(
-        y=[k.replace("_", " ") for k in blunders],
-        x=list(blunders.values()),
-        orientation="h",
-        marker_color=ALERT,
-        hovertemplate="%{y}: %{x}<extra></extra>",
-    ))
-    fig_blunders.update_layout(
-        **plot_layout("Blunder Counts"),
-        xaxis=dict(dtick=1),
+    st.markdown(
+        f'<span style="font-size:12px;color:{colors["muted"]};">Avg Points vs. 61 Threshold</span>',
+        unsafe_allow_html=True,
     )
-    st.plotly_chart(fig_blunders, use_container_width=True)
+    st.plotly_chart(build_gauge(ap, colors), use_container_width=True,
+                    config={"displayModeBar": False})
+    st.markdown(
+        f'<p style="text-align:center;font-size:12px;color:{colors["muted"]};margin-top:-8px;">'
+        f'AVG POINTS: {ap:.1f}</p>',
+        unsafe_allow_html=True,
+    )
+
+# ── Section 2: Error & Insight ────────────────────────────────────────────────
+
+st.markdown(
+    '<p class="thisskat-section-heading" style="margin-top:32px;">Error &amp; Insight</p>',
+    unsafe_allow_html=True,
+)
+
+col_l2, col_r2 = st.columns(2, gap="medium")
+
+with col_l2:
+    st.markdown(
+        f'<h3 style="color:{colors["primary"]};font-weight:700;font-size:16px;margin:0 0 4px;">BLUNDER REPORT</h3>'
+        f'<p style="color:{colors["muted"]};font-size:12px;margin:0 0 12px;">Last 30 Days</p>',
+        unsafe_allow_html=True,
+    )
+    st.plotly_chart(build_blunders_chart(blunders, colors), use_container_width=True,
+                    config={"displayModeBar": False})
+
+with col_r2:
+    st.markdown(
+        f'<h3 style="color:{colors["primary"]};font-weight:700;font-size:16px;margin:0 0 4px;">SUIT PERFORMANCE MATRIX</h3>'
+        f'<p style="color:{colors["muted"]};font-size:12px;margin:0 0 12px;">Win Rate % as Trump</p>',
+        unsafe_allow_html=True,
+    )
+    st.plotly_chart(build_suit_matrix(by_trump, colors), use_container_width=True,
+                    config={"displayModeBar": False})

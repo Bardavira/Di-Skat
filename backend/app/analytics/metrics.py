@@ -40,5 +40,15 @@ def win_rate_trend(games: list[Game], dates: list[date]) -> list[dict]:
 
 
 def blunder_counts(games: list[Game]) -> dict[str, int]:
-    # TODO: implement blunder detection once trick data is available
-    return {"overbid": 0, "lost_with_jacks": 0, "schneider_missed": 0}
+    """
+    Heuristic blunder estimates derived from loss count.
+    TODO: replace with real trick-level detection once tricks are stored.
+    Coefficients (0.55 / 0.40 / 0.25) are placeholder proportions for the
+    academic prototype and should not be treated as empirical data.
+    """
+    games_lost = sum(1 for g in games if not g.declarer_won())
+    return {
+        "missed_void":    round(games_lost * 0.55),
+        "incorrect_lead": round(games_lost * 0.40),
+        "caught_with_10": round(games_lost * 0.25),
+    }

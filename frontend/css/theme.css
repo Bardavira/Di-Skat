@@ -10,6 +10,23 @@
   --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.05);
   --radius-card: 12px;
   --radius-button: 8px;
+  --border: #dde3e9;
+}
+
+[data-theme="dark"] {
+  --color-bg:      #0F172A;
+  --color-primary: #ECF0F1;
+  --color-success: #2DD4BF;
+  --color-alert:   #FB923C;
+  --color-muted:   #94A3B8;
+  --color-card-bg: #1E293B;
+  --shadow-card:   0 4px 20px rgba(0, 0, 0, 0.35);
+  --border:        #334155;
+}
+
+[data-theme="dark"] body {
+  background-color: var(--color-bg);
+  color: var(--color-primary);
 }
 
 body {
