@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.analytics.metrics import (
     avg_points,
     blunder_counts,
+    hand_quality,
     overall_win_rate,
     win_rate_by_trump,
     win_rate_trend,
@@ -42,4 +43,5 @@ async def get_dashboard(db: AsyncSession, user_id: uuid.UUID, filter: str) -> di
         "win_rate_by_trump": win_rate_by_trump(games),
         "win_rate_trend": win_rate_trend(games, dates),
         "blunder_counts": blunder_counts(games),
+        "hand_quality": hand_quality(games),
     }

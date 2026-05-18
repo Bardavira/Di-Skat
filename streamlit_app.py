@@ -12,7 +12,7 @@ import plotly.graph_objects as go
 # --- reuse backend pure functions ---
 sys.path.insert(0, str(pathlib.Path(__file__).parent / "backend"))
 from app.analytics.metrics import (
-    avg_points, blunder_counts, overall_win_rate, win_rate_by_trump, win_rate_trend,
+    avg_points, blunder_counts, hand_quality, overall_win_rate, win_rate_by_trump, win_rate_trend,
 )
 from app.domain.game import Game as DomainGame
 
@@ -486,6 +486,40 @@ ap       = avg_points(games)
 trend    = win_rate_trend(games, dates)
 blunders = blunder_counts(games)
 by_trump = win_rate_by_trump(games)
+hq       = hand_quality(games)
+
+# ── Section 0: Hand Quality ───────────────────────────────────────────────────
+
+st.markdown('<p class="thisskat-section-heading">Hand Quality</p>', unsafe_allow_html=True)
+
+hq_cols = st.columns(4)
+hq_tiles = [
+    ("AVG JACKS",    f'{hq["avg_jacks"]:.1f}'),
+    ("AVG ACES",     f'{hq["avg_aces"]:.1f}'),
+    ("LONGEST SUIT", f'{hq["avg_longest_suit"]:.1f}'),
+    ("RICH HANDS",   f'{hq["rich_hands_pct"]:.0%}'),
+]
+for col, (label, value) in zip(hq_cols, hq_tiles):
+    with col:
+        st.markdown(
+            f'<div style="background:{colors["card"]};border-radius:8px;'
+            f'padding:16px;text-align:center;'
+            f'box-shadow:0 2px 8px rgba(0,0,0,0.06);">'
+            f'<div style="font-size:{12*scale:.0f}px;color:{colors["muted"]};'
+            f'text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">{label}</div>'
+            f'<div style="font-size:{32*scale:.0f}px;font-weight:700;'
+            f'color:{colors["primary"]};">{value}</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+
+st.markdown(
+    f'<p style="font-size:{12*scale:.0f}px;color:{colors["muted"]};'
+    f'font-style:italic;margin-top:8px;">'
+    f'Hand quality indicators based on community feedback from CBS players. '
+    f'Rich hands defined as ≥2 Jacks or longest suit ≥5 cards.</p>',
+    unsafe_allow_html=True,
+)
 
 # ── Section 1: Trend Summary ──────────────────────────────────────────────────
 
