@@ -31,8 +31,9 @@
   </div>
 </main>
 
-<script>
-  const BASE_URL = 'http://localhost:8001/api/v1';
+<script type="module">
+  import { CONFIG } from './js/config.js';
+  const BASE_URL = CONFIG.API_BASE_URL;
 
   // Show raw session state
   const token = sessionStorage.getItem('thisSkatToken');

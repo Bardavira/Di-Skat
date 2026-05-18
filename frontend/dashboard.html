@@ -45,7 +45,9 @@
   <button id="font-size-toggle" class="overlay-btn"
     aria-label="Adjust text size, current: small">A</button>
 
-  <script>
+  <script type="module">
+    import { CONFIG } from './js/config.js';
+
     const THEME_KEY   = 'thisSkatTheme';
     const FONT_KEY    = 'thisSkatFontSize';
     const FONT_SIZES  = ['small', 'medium', 'large'];
@@ -60,7 +62,7 @@
 
     function loadFrame() {
       document.getElementById('dash-frame').src =
-        'http://localhost:8502/?token='    + encodeURIComponent(token)
+        CONFIG.STREAMLIT_BASE_URL + '/?token=' + encodeURIComponent(token)
         + '&theme='     + encodeURIComponent(currentTheme())
         + '&font_size=' + encodeURIComponent(currentFontSize());
     }
