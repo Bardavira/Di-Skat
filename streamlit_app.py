@@ -1,8 +1,9 @@
-import base64
 import json
 import pathlib
 import sys
 from datetime import datetime, timedelta, timezone
+
+from jose import jwt, JWTError
 
 import psycopg2
 import streamlit as st
@@ -17,8 +18,6 @@ from app.analytics.metrics import (
 from app.domain.game import Game as DomainGame
 
 # --- constants ---
-DB_URL = "postgresql://postgres:postgres@localhost:5432/thisskat"
-
 FONT_SCALES = {"small": 1.00, "medium": 1.15, "large": 1.30}
 
 COLORS_LIGHT = {
@@ -218,7 +217,7 @@ if "font_size" not in st.session_state:
 # --- DB helpers ---
 @st.cache_resource
 def get_conn():
-    conn = psycopg2.connect(DB_URL)
+    conn = psycopg2.connect(st.secrets["DATABASE_URL"])
     conn.autocommit = True
     return conn
 
@@ -258,10 +257,12 @@ def load_games(user_id: str, filter_: str):
 
 def decode_jwt_payload(token: str) -> dict:
     try:
-        payload = token.split(".")[1]
-        payload += "=" * (4 - len(payload) % 4)
-        return json.loads(base64.urlsafe_b64decode(payload))
-    except Exception:
+        return jwt.decode(
+            token,
+            st.secrets["JWT_SECRET"],
+            algorithms=[st.secrets.get("JWT_ALG", "HS256")],
+        )
+    except JWTError:
         return {}
 
 
@@ -395,25 +396,28 @@ if st.session_state.user_id is None:
                 st.session_state.email   = row[1]
 
 if st.session_state.user_id is None:
+    _frontend = st.secrets.get("FRONTEND_BASE_URL", "http://localhost:5500")
     colors = get_colors()
     scale  = FONT_SCALES[st.session_state.get("font_size", "small")]
     st.markdown(build_css(colors, scale), unsafe_allow_html=True)
     st.title("THIS SKAT")
     st.error("Session not found or expired.")
     st.markdown(
-        "Please **[sign in at the web app](http://localhost:5500/index.html)** "
+        f"Please **[sign in at the web app]({_frontend}/index.html)** "
         "and navigate to the dashboard from there."
     )
     st.stop()
 
 # ── Sidebar — email + sign out + theme toggle ─────────────────────────────────
 
+frontend = st.secrets.get("FRONTEND_BASE_URL", "http://localhost:5500")
+
 st.sidebar.caption(f"Signed in as **{st.session_state.email}**")
 if st.sidebar.button("Sign Out", use_container_width=True):
     st.session_state.user_id = None
     st.session_state.email   = None
     components.html(
-        '<script>window.top.location.href="http://localhost:5500/logout.html";</script>',
+        f'<script>window.top.location.href="{frontend}/logout.html";</script>',
         height=0,
     )
     st.stop()
@@ -443,7 +447,7 @@ st.markdown(build_css(colors, scale), unsafe_allow_html=True)
 # ── Back to App link ──────────────────────────────────────────────────────────
 
 st.markdown(
-    f'<a href="http://localhost:5500/import.html" target="_top" '
+    f'<a href="{frontend}/import.html" target="_top" '
     f'style="font-size:14px;color:{colors["primary"]};font-weight:500;text-decoration:none;">← Back to App</a>',
     unsafe_allow_html=True,
 )
@@ -473,7 +477,7 @@ st.markdown(
 if total == 0:
     st.markdown(
         f'<p style="text-align:center;color:{colors["muted"]};margin-top:48px;">'
-        f'No games yet — <a href="http://localhost:5500/import.html" target="_top">'
+        f'No games yet — <a href="{frontend}/import.html" target="_top">'
         f'import some to get started</a>.</p>',
         unsafe_allow_html=True,
     )

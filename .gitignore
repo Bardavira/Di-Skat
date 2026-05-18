@@ -2,6 +2,7 @@ CLAUDE.md
 
 # Environment / secrets
 backend/.env
+.streamlit/secrets.toml
 
 # Python
 __pycache__/
