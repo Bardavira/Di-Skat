@@ -1,3 +1,9 @@
+"""Idempotent seed script — creates the three demo users if they don't exist.
+
+Run once after `alembic upgrade head`:
+    python -m app.seed
+Credentials are intentionally plaintext (v1 academic project).
+"""
 import asyncio
 
 from sqlalchemy import select
