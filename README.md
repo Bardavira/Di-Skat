@@ -81,3 +81,4 @@ Then serve the frontend separately as above (step 4).
 
 - [Project context & conventions](CLAUDE.md)
 - [Skat Online API integration feasibility research](docs/api-integration-research.md)
+- [Cloud Deployment Guide](docs/deployment.md)
