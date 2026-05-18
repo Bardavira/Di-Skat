@@ -56,8 +56,12 @@ Open `http://localhost:5500/index.html` in your browser.
 ## 5. Run the Streamlit dashboard (alternative to browser dashboard)
 
 ```bash
-# Install once
-pip install streamlit plotly psycopg2-binary
+# Install once (from repo root)
+pip install -r requirements.txt
+
+# Create local secrets file (first time only)
+cp .streamlit/secrets.example.toml .streamlit/secrets.toml
+# Edit .streamlit/secrets.toml — set JWT_SECRET to match backend/.env
 
 # Run from project root
 streamlit run streamlit_app.py --server.port 8502
