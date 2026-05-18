@@ -74,3 +74,10 @@ docker-compose up -d
 ```
 
 Then serve the frontend separately as above (step 4).
+
+---
+
+## Documentation
+
+- [Project context & conventions](CLAUDE.md)
+- [Skat Online API integration feasibility research](docs/api-integration-research.md)
