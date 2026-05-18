@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.db import get_db
 from app.models_db.user import User
-from app.schemas.auth import LoginRequest, TokenResponse, UserOut
+from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserOut
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 _bearer = HTTPBearer(auto_error=False)
@@ -60,6 +60,22 @@ async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)) -> Token
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
         )
+    return TokenResponse(
+        access_token=_create_token(user),
+        user=UserOut(email=user.email),
+    )
+
+
+@router.post("/register", response_model=TokenResponse, status_code=201)
+async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) -> TokenResponse:
+    existing = await db.scalar(select(User).where(User.email == body.email))
+    if existing:
+        raise HTTPException(status_code=409, detail="Email already registered")
+    # v1: plaintext. Replace with bcrypt before non-academic deployment.
+    user = User(email=body.email, password_hash=body.password)
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
     return TokenResponse(
         access_token=_create_token(user),
         user=UserOut(email=user.email),

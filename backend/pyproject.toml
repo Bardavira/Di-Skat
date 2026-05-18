@@ -12,6 +12,7 @@ dependencies = [
   "pydantic-settings",
   "python-jose[cryptography]",
   "python-multipart",
+  "email-validator",
 ]
 
 [project.optional-dependencies]
