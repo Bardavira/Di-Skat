@@ -9,63 +9,93 @@
       document.documentElement.setAttribute('data-theme', t);
     })();
   </script>
+  <script>
+    (function(){
+      const s = localStorage.getItem('thisSkatFontSize') || 'small';
+      document.documentElement.setAttribute('data-font-size', s);
+    })();
+  </script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { height: 100%; overflow: hidden; }
     iframe { width: 100%; height: 100vh; border: none; display: block; }
-    #theme-toggle {
+    .overlay-btn {
       position: fixed;
       top: 16px;
-      right: 16px;
       z-index: 999;
       background: transparent;
-      border: 1px solid #7F8C8D;
       border-radius: 8px;
       padding: 6px 10px;
       cursor: pointer;
       font-size: 1rem;
+      border: 1px solid #7F8C8D;
       color: #2C3E50;
     }
-    [data-theme="dark"] #theme-toggle {
+    [data-theme="dark"] .overlay-btn {
       border-color: #94A3B8;
       color: #ECF0F1;
     }
+    #theme-toggle     { right: 60px; }
+    #font-size-toggle { right: 16px; font-size: 14px; font-weight: 700; }
   </style>
 </head>
 <body>
   <iframe id="dash-frame" src="about:blank"></iframe>
-  <button id="theme-toggle">☽</button>
+  <button id="theme-toggle" class="overlay-btn">☽</button>
+  <button id="font-size-toggle" class="overlay-btn"
+    aria-label="Adjust text size, current: small">A</button>
+
   <script>
-    const STORAGE_KEY = 'thisSkatTheme';
-    const token = sessionStorage.getItem('thisSkatToken');
+    const THEME_KEY   = 'thisSkatTheme';
+    const FONT_KEY    = 'thisSkatFontSize';
+    const FONT_SIZES  = ['small', 'medium', 'large'];
+    const token       = sessionStorage.getItem('thisSkatToken');
 
     if (!token) {
       window.location.href = 'index.html';
     }
 
-    function currentTheme() {
-      return localStorage.getItem(STORAGE_KEY) || 'light';
-    }
+    function currentTheme()    { return localStorage.getItem(THEME_KEY)  || 'light'; }
+    function currentFontSize() { return localStorage.getItem(FONT_KEY)   || 'small'; }
 
-    function loadFrame(theme) {
+    function loadFrame() {
       document.getElementById('dash-frame').src =
-        'http://localhost:8502/?token=' + encodeURIComponent(token)
-        + '&theme=' + encodeURIComponent(theme);
+        'http://localhost:8502/?token='    + encodeURIComponent(token)
+        + '&theme='     + encodeURIComponent(currentTheme())
+        + '&font_size=' + encodeURIComponent(currentFontSize());
     }
 
-    function applyToggleBtn(theme) {
+    function applyThemeBtn(theme) {
       document.documentElement.setAttribute('data-theme', theme);
       document.getElementById('theme-toggle').textContent = theme === 'dark' ? '☀' : '☽';
     }
 
-    applyToggleBtn(currentTheme());
-    loadFrame(currentTheme());
+    function applyFontBtn(size) {
+      document.documentElement.setAttribute('data-font-size', size);
+      const btn = document.getElementById('font-size-toggle');
+      const px  = size === 'large' ? 18 : size === 'medium' ? 16 : 14;
+      btn.style.fontSize = px + 'px';
+      btn.setAttribute('aria-label', `Adjust text size, current: ${size}`);
+    }
+
+    // Init both buttons
+    applyThemeBtn(currentTheme());
+    applyFontBtn(currentFontSize());
+    loadFrame();
 
     document.getElementById('theme-toggle').addEventListener('click', function () {
       const next = currentTheme() === 'dark' ? 'light' : 'dark';
-      localStorage.setItem(STORAGE_KEY, next);
-      applyToggleBtn(next);
-      loadFrame(next);
+      localStorage.setItem(THEME_KEY, next);
+      applyThemeBtn(next);
+      loadFrame();
+    });
+
+    document.getElementById('font-size-toggle').addEventListener('click', function () {
+      const cur  = currentFontSize();
+      const next = FONT_SIZES[(FONT_SIZES.indexOf(cur) + 1) % FONT_SIZES.length];
+      localStorage.setItem(FONT_KEY, next);
+      applyFontBtn(next);
+      loadFrame();
     });
   </script>
 </body>

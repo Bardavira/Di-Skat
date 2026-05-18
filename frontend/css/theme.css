@@ -43,3 +43,11 @@ body {
 h1, h2, h3, h4, h5, h6 {
   font-weight: 700;
 }
+
+/* Font size accessibility */
+:root { --font-scale: 1; }
+[data-font-size="small"]  { --font-scale: 1.00; }
+[data-font-size="medium"] { --font-scale: 1.15; }
+[data-font-size="large"]  { --font-scale: 1.30; }
+
+html { font-size: calc(16px * var(--font-scale, 1)); }

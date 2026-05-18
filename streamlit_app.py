@@ -19,6 +19,8 @@ from app.domain.game import Game as DomainGame
 # --- constants ---
 DB_URL = "postgresql://postgres:postgres@localhost:5432/thisskat"
 
+FONT_SCALES = {"small": 1.00, "medium": 1.15, "large": 1.30}
+
 COLORS_LIGHT = {
     "bg":      "#ECF0F1",
     "primary": "#2C3E50",
@@ -70,7 +72,7 @@ def logo_html(colors: dict) -> str:
     )
 
 
-def build_css(colors: dict) -> str:
+def build_css(colors: dict, scale: float) -> str:
     return f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
@@ -82,6 +84,7 @@ def build_css(colors: dict) -> str:
 body, [data-testid="stAppViewContainer"] {{
     background: {colors["bg"]} !important;
     color: {colors["primary"]} !important;
+    font-size: {14 * scale:.1f}px;
 }}
 
 /* ── App font ──────────────────────────────────────── */
@@ -101,7 +104,7 @@ body, [data-testid="stAppViewContainer"] {{
 .thisskat-section-heading {{
     color: {colors["primary"]};
     font-weight: 700;
-    font-size: 18px;
+    font-size: {18 * scale:.1f}px;
     margin-top: 24px;
     margin-bottom: 16px;
 }}
@@ -110,7 +113,7 @@ body, [data-testid="stAppViewContainer"] {{
 .thisskat-title {{
     color: {colors["primary"]};
     font-weight: 700;
-    font-size: 28px;
+    font-size: {28 * scale:.1f}px;
     letter-spacing: 1px;
     text-transform: uppercase;
     margin-top: 24px;
@@ -118,7 +121,7 @@ body, [data-testid="stAppViewContainer"] {{
 }}
 .thisskat-subtitle {{
     color: {colors["muted"]};
-    font-size: 14px;
+    font-size: {14 * scale:.1f}px;
     margin-bottom: 0;
 }}
 
@@ -206,6 +209,11 @@ if "theme" not in st.session_state:
     qp_theme = st.query_params.get("theme", "light")
     st.session_state.theme = qp_theme if qp_theme in ("light", "dark") else "light"
 
+# Read font size from query param on first visit
+if "font_size" not in st.session_state:
+    qp_font = st.query_params.get("font_size", "small")
+    st.session_state.font_size = qp_font if qp_font in FONT_SCALES else "small"
+
 
 # --- DB helpers ---
 @st.cache_resource
@@ -258,16 +266,16 @@ def decode_jwt_payload(token: str) -> dict:
 
 
 # --- chart helpers ---
-def _base_layout(colors: dict, **kwargs) -> dict:
+def _base_layout(colors: dict, scale: float, **kwargs) -> dict:
     return dict(
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Inter", color=colors["primary"]),
+        font=dict(family="Inter", color=colors["primary"], size=12 * scale),
         **kwargs,
     )
 
 
-def build_trend_chart(trend_data: list, colors: dict) -> go.Figure:
+def build_trend_chart(trend_data: list, colors: dict, scale: float) -> go.Figure:
     fig = go.Figure(go.Scatter(
         x=[p["date"] for p in trend_data],
         y=[p["win_rate"] for p in trend_data],
@@ -277,24 +285,24 @@ def build_trend_chart(trend_data: list, colors: dict) -> go.Figure:
         hovertemplate="%{x}: %{y:.1%}<extra></extra>",
     ))
     fig.update_layout(
-        **_base_layout(colors, height=240, margin=dict(l=40, r=20, t=10, b=40)),
+        **_base_layout(colors, scale, height=240, margin=dict(l=40, r=20, t=10, b=40)),
         yaxis=dict(
             tickformat=".0%",
             range=[0, 1],
             tickvals=[0, 0.25, 0.5, 0.75, 1],
             gridcolor=colors["grid"],
-            tickfont=dict(color=colors["primary"]),
+            tickfont=dict(color=colors["primary"], size=11 * scale),
         ),
         xaxis=dict(
             type="date",
             tickformat="%b %d %Y",
-            tickfont=dict(color=colors["primary"]),
+            tickfont=dict(color=colors["primary"], size=11 * scale),
         ),
     )
     return fig
 
 
-def build_gauge(value: float, colors: dict) -> go.Figure:
+def build_gauge(value: float, colors: dict, scale: float) -> go.Figure:
     bar_color = colors["success"] if value >= 61 else colors["alert"]
     fig = go.Figure(go.Indicator(
         mode="gauge+number",
@@ -304,7 +312,7 @@ def build_gauge(value: float, colors: dict) -> go.Figure:
                 range=[0, 120],
                 tickvals=[0, 20, 40, 80, 100, 120],
                 tickcolor=colors["muted"],
-                tickfont=dict(color=colors["muted"]),
+                tickfont=dict(color=colors["muted"], size=11 * scale),
             ),
             bar=dict(color=bar_color),
             threshold=dict(
@@ -316,16 +324,16 @@ def build_gauge(value: float, colors: dict) -> go.Figure:
         ),
         number=dict(
             valueformat=".1f",
-            font=dict(color=colors["primary"], size=48),
+            font=dict(color=colors["primary"], size=48 * scale),
         ),
     ))
     fig.update_layout(
-        **_base_layout(colors, height=240, margin=dict(l=40, r=20, t=10, b=40)),
+        **_base_layout(colors, scale, height=240, margin=dict(l=40, r=20, t=10, b=40)),
     )
     return fig
 
 
-def build_blunders_chart(counts: dict, colors: dict) -> go.Figure:
+def build_blunders_chart(counts: dict, colors: dict, scale: float) -> go.Figure:
     labels = [BLUNDER_LABELS.get(k, k) for k in counts]
     values = list(counts.values())
     max_val = max(values) if values and max(values) > 0 else 10
@@ -336,18 +344,18 @@ def build_blunders_chart(counts: dict, colors: dict) -> go.Figure:
         marker_color=colors["alert"],
         text=values,
         textposition="outside",
-        textfont=dict(color=colors["primary"], size=12),
+        textfont=dict(color=colors["primary"], size=12 * scale),
         hovertemplate="%{y}: %{x}<extra></extra>",
     ))
     fig.update_layout(
-        **_base_layout(colors, height=220, margin=dict(l=120, r=40, t=10, b=20)),
+        **_base_layout(colors, scale, height=220, margin=dict(l=120, r=40, t=10, b=20)),
         xaxis=dict(visible=False, range=[0, max_val * 1.4]),
-        yaxis=dict(tickfont=dict(color=colors["primary"])),
+        yaxis=dict(tickfont=dict(color=colors["primary"], size=11 * scale)),
     )
     return fig
 
 
-def build_suit_matrix(by_trump: dict, colors: dict) -> go.Figure:
+def build_suit_matrix(by_trump: dict, colors: dict, scale: float) -> go.Figure:
     suit_data = {k: v for k, v in by_trump.items() if k in SUIT_SYMBOLS}
     labels = [SUIT_SYMBOLS[k] for k in suit_data]
     values = list(suit_data.values())
@@ -358,12 +366,12 @@ def build_suit_matrix(by_trump: dict, colors: dict) -> go.Figure:
         hovertemplate="%{x}: %{y:.1%}<extra></extra>",
     ))
     fig.update_layout(
-        **_base_layout(colors, height=220, margin=dict(l=40, r=20, t=10, b=40)),
-        xaxis=dict(tickfont=dict(size=18, color=colors["primary"])),
+        **_base_layout(colors, scale, height=220, margin=dict(l=40, r=20, t=10, b=40)),
+        xaxis=dict(tickfont=dict(size=18 * scale, color=colors["primary"])),
         yaxis=dict(
             tickformat=".0%",
             range=[0, 1],
-            tickfont=dict(color=colors["primary"]),
+            tickfont=dict(color=colors["primary"], size=11 * scale),
         ),
     )
     return fig
@@ -388,7 +396,8 @@ if st.session_state.user_id is None:
 
 if st.session_state.user_id is None:
     colors = get_colors()
-    st.markdown(build_css(colors), unsafe_allow_html=True)
+    scale  = FONT_SCALES[st.session_state.get("font_size", "small")]
+    st.markdown(build_css(colors, scale), unsafe_allow_html=True)
     st.title("THIS SKAT")
     st.error("Session not found or expired.")
     st.markdown(
@@ -410,17 +419,26 @@ if st.sidebar.button("Sign Out", use_container_width=True):
     st.stop()
 
 st.sidebar.markdown("---")
-# NOTE: Streamlit cannot write back to browser localStorage. Toggling here
-# won't update the theme on the HTML pages when the user navigates away.
+# NOTE: Streamlit cannot write back to browser localStorage. Changes made
+# here (theme or font size) won't update the HTML pages when the user
+# navigates away. Prefer toggling from the HTML page controls.
 is_dark = st.session_state.get("theme") == "dark"
 if st.sidebar.toggle("Night theme", value=is_dark):
     st.session_state.theme = "dark"
 else:
     st.session_state.theme = "light"
 
-# Resolve colors after auth + theme toggle so the whole page uses one palette
+size_options = ["Small", "Medium", "Large"]
+current_idx  = ["small", "medium", "large"].index(
+                    st.session_state.get("font_size", "small"))
+font_label = st.sidebar.radio(
+    "Text size", size_options, index=current_idx, horizontal=True)
+st.session_state.font_size = font_label.lower()
+
+# Resolve palette and scale after sidebar controls
 colors = get_colors()
-st.markdown(build_css(colors), unsafe_allow_html=True)
+scale  = FONT_SCALES[st.session_state.get("font_size", "small")]
+st.markdown(build_css(colors, scale), unsafe_allow_html=True)
 
 # ── Back to App link ──────────────────────────────────────────────────────────
 
@@ -481,7 +499,7 @@ with col_l:
         f'<span style="font-size:12px;color:{colors["muted"]};float:right;">{filter_label}</span>',
         unsafe_allow_html=True,
     )
-    st.plotly_chart(build_trend_chart(trend, colors), use_container_width=True,
+    st.plotly_chart(build_trend_chart(trend, colors, scale), use_container_width=True,
                     config={"displayModeBar": False})
 
 with col_r:
@@ -489,7 +507,7 @@ with col_r:
         f'<span style="font-size:12px;color:{colors["muted"]};">Avg Points vs. 61 Threshold</span>',
         unsafe_allow_html=True,
     )
-    st.plotly_chart(build_gauge(ap, colors), use_container_width=True,
+    st.plotly_chart(build_gauge(ap, colors, scale), use_container_width=True,
                     config={"displayModeBar": False})
     st.markdown(
         f'<p style="text-align:center;font-size:12px;color:{colors["muted"]};margin-top:-8px;">'
@@ -512,7 +530,7 @@ with col_l2:
         f'<p style="color:{colors["muted"]};font-size:12px;margin:0 0 12px;">Last 30 Days</p>',
         unsafe_allow_html=True,
     )
-    st.plotly_chart(build_blunders_chart(blunders, colors), use_container_width=True,
+    st.plotly_chart(build_blunders_chart(blunders, colors, scale), use_container_width=True,
                     config={"displayModeBar": False})
 
 with col_r2:
@@ -521,5 +539,5 @@ with col_r2:
         f'<p style="color:{colors["muted"]};font-size:12px;margin:0 0 12px;">Win Rate % as Trump</p>',
         unsafe_allow_html=True,
     )
-    st.plotly_chart(build_suit_matrix(by_trump, colors), use_container_width=True,
+    st.plotly_chart(build_suit_matrix(by_trump, colors, scale), use_container_width=True,
                     config={"displayModeBar": False})
