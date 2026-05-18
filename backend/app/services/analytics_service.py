@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.analytics.dataframes import games_to_dataframe, trend_from_dataframe
 from app.analytics.metrics import (
     avg_points,
     blunder_counts,
@@ -35,13 +36,15 @@ async def get_dashboard(db: AsyncSession, user_id: uuid.UUID, filter: str) -> di
     games = [DomainGame(row.raw_json) for row in rows]
     dates = [row.created_at.date() for row in rows]
 
+    df = games_to_dataframe(games, dates)
+
     return {
         "filter": filter,
         "total_games": len(games),
         "overall_win_rate": overall_win_rate(games),
         "avg_points": avg_points(games),
         "win_rate_by_trump": win_rate_by_trump(games),
-        "win_rate_trend": win_rate_trend(games, dates),
+        "win_rate_trend": trend_from_dataframe(df),
         "blunder_counts": blunder_counts(games),
         "hand_quality": hand_quality(games),
     }

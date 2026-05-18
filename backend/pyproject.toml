@@ -13,6 +13,7 @@ dependencies = [
   "python-jose[cryptography]",
   "python-multipart",
   "email-validator",
+  "pandas",
 ]
 
 [project.optional-dependencies]
